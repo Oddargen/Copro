@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Copro — RepoMind · GitHub Repository Analyzer</title>
+  <meta name="description" content="Explore, visualize, understand and improve any public GitHub repository. Static, client-side, AI-optional." />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#070b14" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2338bdf8'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%238b5cf6' stroke-width='2.5' stroke-dasharray='4 7'/%3E%3Ccircle cx='49' cy='22' r='4.5' fill='%23a78bfa'/%3E%3Ccircle cx='16' cy='45' r='3.5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" id="brand-link" aria-label="Copro home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+          <defs>
+            <linearGradient id="bm-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8" />
+              <stop offset="1" stop-color="#a78bfa" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="6.5" fill="url(#bm-grad)" />
+          <circle cx="24" cy="24" r="15.5" stroke="#8b5cf6" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="3 6" />
+          <circle cx="38" cy="14" r="3.4" fill="#a78bfa" />
+          <circle cx="10" cy="31" r="2.8" fill="#38bdf8" />
+          <circle cx="29" cy="41" r="2.4" fill="#7dd3fc" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>Copro</strong>
+        <span class="brand-tag">RepoMind</span>
+      </span>
+    </a>
+
+    <form class="repo-form" id="repo-form-top" autocomplete="off" role="search">
+      <label class="sr-only" for="repo-input-top">GitHub repository URL</label>
+      <input id="repo-input-top" class="repo-input" name="repo" type="text"
+             placeholder="https://github.com/owner/repository" spellcheck="false"
+             autocapitalize="off" autocomplete="off" />
+      <button class="btn primary" type="submit" id="load-btn-top">Load repo</button>
+    </form>
+
+    <div class="topbar-right">
+      <button class="rate-chip" id="rate-chip" type="button" title="GitHub API rate limit for this browser">API —</button>
+      <button class="icon-btn" id="theme-btn" type="button" title="Toggle light / dark theme" aria-label="Toggle theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z" />
+        </svg>
+      </button>
+      <button class="icon-btn" id="settings-btn" type="button" title="Settings (AI provider, GitHub token)" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06A2 2 0 1 1 3.17 16.9l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H2a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 3.64 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06A2 2 0 1 1 6.07 4.1l.06.06a1.7 1.7 0 0 0 1.87.34H8a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="banner error hidden" id="error-banner" role="alert">
+    <div class="banner-body">
+      <strong id="error-title">Something went wrong</strong>
+      <p id="error-text"></p>
+    </div>
+    <button class="btn ghost small" id="error-dismiss" type="button">Dismiss</button>
+  </div>
+
+  <main id="main">
+    <!-- ===================== Landing ===================== -->
+    <section class="landing" id="landing">
+      <div class="hero">
+        <p class="eyebrow"><span class="dot"></span> Static · client-side · no backend</p>
+        <h1 class="hero-title">Understand any repository<br /><span class="grad">like a small universe.</span></h1>
+        <p class="hero-sub">
+          Paste a public GitHub URL. Copro maps the codebase into an interactive mind map, a 3D galaxy,
+          and clear charts — then explains it with AI you control.
+        </p>
+
+        <form class="repo-form hero-form" id="repo-form-hero" autocomplete="off" role="search">
+          <label class="sr-only" for="repo-input-hero">GitHub repository URL</label>
+          <input id="repo-input-hero" class="repo-input" type="text"
+                 placeholder="https://github.com/owner/repository" spellcheck="false"
+                 autocapitalize="off" autocomplete="off" />
+          <button class="btn primary" type="submit">Analyze repository</button>
+        </form>
+
+        <div class="examples">
+          <span class="examples-label">Try:</span>
+          <button class="example" type="button" data-repo="vitejs/vite">vitejs/vite</button>
+          <button class="example" type="button" data-repo="sindresorhus/is">sindresorhus/is</button>
+          <button class="example" type="button" data-repo="honojs/hono">honojs/hono</button>
+          <button class="example" type="button" data-repo="tailwindlabs/tailwindcss">tailwindlabs/tailwindcss</button>
+        </div>
+
+        <div class="recent" id="recent" hidden>
+          <span class="examples-label">Recent:</span>
+          <div class="recent-list" id="recent-list"></div>
+        </div>
+      </div>
+
+      <div class="features">
+        <article class="feature-card">
+          <div class="feature-icon">◍</div>
+          <h3>Interactive mind map</h3>
+          <p>Every folder a branch, every file a node. Expand, collapse, zoom, pan and click through the structure.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">✦</div>
+          <h3>3D repository galaxy</h3>
+          <p>Fly through a Three.js starfield where directories are worlds, files are stars and imports are links.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">▤</div>
+          <h3>Charts, not guesswork</h3>
+          <p>Languages, extensions, directory sizes, largest files and complexity — all computed from the real tree.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">⌘</div>
+          <h3>AI repository summary</h3>
+          <p>Nine grounded sections: purpose, architecture, dependencies, how it runs, and technical weaknesses.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">✧</div>
+          <h3>Ask the codebase</h3>
+          <p>A chat that retrieves the right files first, cites paths and line numbers, and keeps context across turns.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">⚑</div>
+          <h3>Improvement suggestions</h3>
+          <p>Severity-ranked, category-tagged findings with evidence, rationale and a copyable patch. Never auto-applied.</p>
+        </article>
+      </div>
+
+      <div class="ai-note card">
+        <div>
+          <h3>Bring your own AI — or none at all</h3>
+          <p>
+            Exploration, visualizations and reports work with zero configuration. AI features use an
+            OpenAI-compatible endpoint you choose, stored in <em>this browser only</em>.
+          </p>
+        </div>
+        <button class="btn" type="button" id="ai-note-settings">Configure AI</button>
+      </div>
+    </section>
+
+    <!-- ===================== Workspace ===================== -->
+    <section class="workspace" id="workspace" hidden>
+      <div class="repo-bar" id="repo-bar"></div>
+
+      <div class="workspace-grid" id="workspace-grid">
+        <div class="workspace-main">
+          <nav class="tabs" id="tabs" role="tablist" aria-label="Workspace views">
+            <button class="tab active" data-view="overview" role="tab" aria-selected="true">Overview</button>
+            <button class="tab" data-view="tree" role="tab" aria-selected="false">Tree</button>
+            <button class="tab" data-view="mindmap" role="tab" aria-selected="false">Mind map</button>
+            <button class="tab" data-view="galaxy" role="tab" aria-selected="false">Galaxy</button>
+            <button class="tab" data-view="charts" role="tab" aria-selected="false">Charts</button>
+            <span class="tabs-spacer"></span>
+            <button class="btn ghost small ai-open" id="ai-open-btn" type="button" title="Open the AI assistant">Ask AI</button>
+          </nav>
+
+          <div class="panels" id="panels">
+            <section class="panel active" id="view-overview" data-panel="overview"></section>
+            <section class="panel" id="view-tree" data-panel="tree" hidden></section>
+            <section class="panel" id="view-mindmap" data-panel="mindmap" hidden></section>
+            <section class="panel" id="view-galaxy" data-panel="galaxy" hidden></section>
+            <section class="panel" id="view-charts" data-panel="charts" hidden></section>
+          </div>
+        </div>
+
+        <aside class="ai-panel" id="ai-panel" aria-label="AI repository assistant">
+          <header class="ai-head">
+            <div class="ai-head-text">
+              <strong>Repo assistant</strong>
+              <span class="ai-status" id="ai-status">AI not configured</span>
+            </div>
+            <div class="ai-head-actions">
+              <button class="icon-btn small" id="ai-clear" type="button" title="Clear conversation" aria-label="Clear conversation">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+              </button>
+              <button class="icon-btn small" id="ai-close" type="button" title="Hide panel" aria-label="Hide panel">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          </header>
+          <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+          <div class="ai-quick" id="ai-quick"></div>
+          <form class="ai-composer" id="ai-form">
+            <div class="ai-scope hidden" id="ai-scope"></div>
+            <label class="sr-only" for="ai-input">Ask about the repository</label>
+            <textarea id="ai-input" rows="2" placeholder="Ask about this repository…"></textarea>
+            <div class="ai-composer-row">
+              <span class="ai-hint">Enter sends · Shift+Enter newline</span>
+              <button class="btn primary small" id="ai-send" type="submit">Send</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      <strong>Copro</strong> · RepoMind — a static repository analyzer. Data from the public GitHub REST API,
+      cached locally. No analytics, no accounts, no backend.
+    </p>
+    <p class="footer-fine">
+      Anonymous GitHub API requests are limited to 60 per hour per IP. Add a token in Settings for higher limits.
+      AI keys stay in this browser.
+    </p>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- ===================== Settings ===================== -->
+  <dialog class="dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="settings-scroll">
+        <section class="settings-section">
+          <h3>AI provider</h3>
+          <p class="settings-note">Any OpenAI-compatible chat-completions API. Requests go directly from your browser to the endpoint you enter.</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="ai-base-url">API base URL</label>
+              <input id="ai-base-url" type="text" placeholder="https://api.openai.com/v1" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="ai-model">Model</label>
+              <input id="ai-model" type="text" placeholder="gpt-4o-mini" spellcheck="false" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ai-key">API key</label>
+            <input id="ai-key" type="password" placeholder="sk-…" spellcheck="false" autocomplete="off" />
+            <p class="field-hint">Stored in localStorage on this device. This is a static site: anything in the browser is visible to the browser. Use a trusted provider and a limited key.</p>
+          </div>
+          <div class="field-actions">
+            <button class="btn small" type="button" id="ai-test">Test connection</button>
+            <button class="btn ghost small" type="button" id="ai-forget">Forget key</button>
+            <span class="muted small" id="ai-test-result"></span>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>GitHub API</h3>
+          <p class="settings-note">Public repositories need no token. A fine-grained token with read-only access raises the hourly limit and can open private repositories you own.</p>
+          <div class="field">
+            <label for="gh-token">Personal access token <span class="muted">(optional)</span></label>
+            <input id="gh-token" type="password" placeholder="github_pat_…" spellcheck="false" autocomplete="off" />
+          </div>
+          <div class="field-actions">
+            <button class="btn ghost small" type="button" id="clear-cache">Clear cached data</button>
+            <span class="muted small" id="cache-info"></span>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Appearance</h3>
+          <div class="field">
+            <label for="theme-select">Theme</label>
+            <select id="theme-select">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">Match system</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Keyboard shortcuts</h3>
+          <ul class="shortcuts">
+            <li><kbd>/</kbd> focus the repository input</li>
+            <li><kbd>1</kbd>–<kbd>5</kbd> switch views</li>
+            <li><kbd>k</kbd> focus the AI question box</li>
+            <li><kbd>?</kbd> open settings</li>
+            <li><kbd>Esc</kbd> close dialogs</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="dialog-foot">
+        <span class="muted small" id="settings-note"></span>
+        <div class="dialog-foot-actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn primary" type="button" id="save-settings">Save settings</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== Summary ===================== -->
+  <dialog class="dialog wide" id="summary-dialog" aria-labelledby="summary-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="summary-title">Repository summary</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close summary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="dialog-scroll">
+        <div class="summary-progress" id="summary-progress" hidden></div>
+        <article class="md summary-body" id="summary-body"></article>
+      </div>
+      <footer class="dialog-foot">
+        <span class="muted small" id="summary-meta"></span>
+        <div class="dialog-foot-actions">
+          <button class="btn ghost small" type="button" id="summary-copy">Copy Markdown</button>
+          <button class="btn ghost small" type="button" id="summary-download">Download .md</button>
+          <button class="btn small" type="button" id="summary-rerun">Re-run</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== Suggestions ===================== -->
+  <dialog class="dialog wide" id="suggestions-dialog" aria-labelledby="suggestions-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="suggestions-title">Improvement suggestions</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close suggestions">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="suggestions-toolbar" id="suggestions-filters"></div>
+      <div class="dialog-scroll">
+        <div class="summary-progress" id="suggestions-progress" hidden></div>
+        <div class="suggestion-list" id="suggestions-body"></div>
+      </div>
+      <footer class="dialog-foot">
+        <span class="muted small" id="suggestions-meta"></span>
+        <div class="dialog-foot-actions">
+          <button class="btn ghost small" type="button" id="suggestions-download">Download .md</button>
+          <button class="btn small" type="button" id="suggestions-rerun">Re-run</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== File viewer ===================== -->
+  <dialog class="dialog viewer-dialog" id="viewer-dialog" aria-labelledby="viewer-title">
+    <div class="dialog-inner viewer-inner">
+      <header class="viewer-head">
+        <div class="viewer-title-wrap">
+          <h2 id="viewer-title" class="mono"></h2>
+          <span class="viewer-meta" id="viewer-meta"></span>
+        </div>
+        <div class="viewer-actions">
+          <button class="btn ghost small" type="button" id="viewer-ask">Ask AI about this file</button>
+          <a class="btn ghost small" id="viewer-github" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+          <button class="btn ghost small" type="button" id="viewer-copy">Copy</button>
+          <button class="icon-btn" type="button" data-close aria-label="Close file">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="viewer-body" id="viewer-body"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
